@@ -115,7 +115,9 @@ details.card[open]>summary::after{transform:rotate(225deg);margin-top:3px}
 
 /* Stage */
 .stage{padding:22px;display:flex;flex-direction:column;gap:14px;align-items:stretch}
-.stage>*{max-width:1000px;width:100%}
+.stage>*{width:100%}
+/* Preview fills the width, but never taller than the visible screen (minus header and padding) */
+#pvMain{max-width:calc((100svh - 61px - 44px) * 297 / 210);margin-inline:auto}
 .pv{position:relative;width:100%;aspect-ratio:297/210;background:#fff;overflow:hidden;border-radius:4px;box-shadow:var(--sh-2)}
 .pv .sheet{position:absolute;left:0;top:0;transform-origin:0 0}
 .status{display:inline-flex;align-items:center;gap:7px;font-size:13px;font-weight:700;color:var(--mute);min-height:20px;margin:0}
@@ -565,7 +567,7 @@ window.addEventListener('beforeprint',buildPrint);
 $('bPrint').addEventListener('click',()=>doPrint([cur]));
 $('bPrintAll').addEventListener('click',()=>doPrint(saved));
 
-new ResizeObserver(()=>document.querySelectorAll('.pv').forEach(scaleIn)).observe(document.querySelector('.stage'));
+const ro=new ResizeObserver(()=>document.querySelectorAll('.pv').forEach(scaleIn));ro.observe(document.querySelector('.stage'));ro.observe($('pvMain'));
 renderAll();
 if(document.fonts){document.fonts.ready.then(renderAll);document.fonts.addEventListener?.('loadingdone',()=>{renderPreview();renderSaved()})}
 }
