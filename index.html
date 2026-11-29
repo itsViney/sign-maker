@@ -1,0 +1,426 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Sign Maker</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;500;600;700;800;900&display=swap">
+<style>
+/* ---------- App UI ---------- */
+:root{--line:#e2e2e2;--mute:#6b6b6b;--ink:#111;--bg:#f6f6f4}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html,body{margin:0}
+body{font:15px/1.45 Nunito,system-ui,sans-serif;color:var(--ink);background:var(--bg)}
+button,input,select,textarea{font:inherit;color:inherit}
+button{background:#fff;border:1px solid #cfcfcf;border-radius:8px;padding:8px 12px;cursor:pointer;min-height:38px}
+button:hover{border-color:#888}
+button.primary{background:#111;color:#fff;border-color:#111}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid #111;outline-offset:2px}
+header.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:12px 16px;border-bottom:1px solid var(--line);background:#fff;position:sticky;top:0;z-index:5}
+header.bar h1{font-size:21px;margin:0 auto 0 0;font-weight:600}
+.app{display:grid;grid-template-columns:360px minmax(0,1fr);min-height:calc(100vh - 63px)}
+.col{border-right:1px solid var(--line);background:#fff;padding:16px;overflow:auto;max-height:calc(100vh - 63px);position:sticky;top:63px}
+h2{font-size:13px;font-weight:500;color:var(--mute);margin:4px 0 10px}
+.row{display:flex;gap:8px;flex-wrap:wrap}
+.f{display:block;margin:0 0 12px}
+.f>span{display:block;font-size:13px;color:var(--mute);margin-bottom:4px}
+.f input,.f select,.f textarea{width:100%;border:1px solid #cfcfcf;border-radius:8px;padding:8px 10px;background:#fff;font-size:16px}
+.f textarea{resize:vertical;min-height:44px}
+.hint{font-size:12px;color:var(--mute);margin-top:3px}
+.dirs{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.dirs button{padding:6px;font-size:18px}
+.dirs button.on{background:#111;color:#fff}
+.ictools{display:flex;gap:6px;align-items:center;margin-bottom:8px}.ictools small{margin-left:auto;color:var(--mute);font-size:12px}
+.ictools button{min-height:32px;padding:4px 10px;font-size:13px}
+.icgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(44px,1fr));gap:5px;max-height:260px;overflow:auto;padding:2px}
+.icgrid button{aspect-ratio:1;min-height:44px;padding:0;display:grid;place-items:center;font-size:24px;border-color:#e0e0e0}
+.icgrid button[aria-pressed=true]{background:#111;color:#fff;border-color:#111}
+.icgrid button:empty::after{content:'';width:10px;height:10px;border-radius:50%;background:#eee}
+details.set{border-top:1px solid var(--line);margin-top:14px;padding-top:12px}
+details.set summary{cursor:pointer;font-weight:500;margin-bottom:10px}
+.chk{display:flex;gap:8px;align-items:center;margin:0 0 12px}
+.chk input{width:18px;height:18px}
+.stage{padding:20px;display:flex;flex-direction:column;gap:14px}
+.pv{position:relative;width:100%;aspect-ratio:297/210;background:#fff;overflow:hidden;box-shadow:0 1px 2px rgba(0,0,0,.08),0 8px 30px rgba(0,0,0,.08)}
+.pv .sheet{position:absolute;left:0;top:0;transform-origin:0 0}
+#pvMain{max-width:1000px}
+.status{font-size:13px;color:var(--mute);min-height:20px}
+.savedhead{display:flex;align-items:center;gap:8px;margin-top:18px;max-width:1000px}
+.savedhead h2{margin:0 auto 0 0}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:14px;max-width:1000px}
+.grid figure{margin:0;position:relative}
+.grid .pv{cursor:pointer}
+.grid figure.on .pv{outline:2px solid #111;outline-offset:3px}
+.grid figcaption{display:flex;align-items:center;gap:6px;margin-top:6px;font-size:13px}
+.grid figcaption span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.grid figcaption button{min-height:30px;padding:2px 9px;font-size:13px}
+.empty{color:var(--mute);font-size:14px;max-width:1000px}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:#111;color:#fff;padding:10px 14px;border-radius:10px;display:none;gap:12px;align-items:center;z-index:9}
+.toast button{background:transparent;color:#fff;border-color:#666;min-height:30px;padding:4px 10px}
+#print{position:absolute;left:-100000px;top:0}
+@media(max-width:900px){.app{grid-template-columns:1fr}.col{position:static;max-height:none;border-right:0;border-bottom:1px solid var(--line)}.stage{padding:14px;order:-1}}
+
+/* ---------- The sign (real A4 landscape) ---------- */
+.sheet{width:297mm;height:210mm;background:#fff;color:#000;position:relative;overflow:hidden;
+  padding:14mm 16mm 9mm;display:flex;flex-direction:column;font-family:Nunito,system-ui,sans-serif;font-weight:500;-webkit-print-color-adjust:exact;print-color-adjust:exact;font-synthesis:none}
+.sheet .m{flex:1;min-height:0;position:relative;z-index:1;display:flex;flex-direction:column;gap:6mm}
+.sheet footer{position:relative;z-index:1;height:7mm;display:flex;justify-content:space-between;align-items:flex-end;font-size:11pt;gap:10mm}
+.sheet .t{margin:0;font-weight:800;line-height:1;letter-spacing:-.01em;text-wrap:balance;overflow-wrap:normal}
+.sheet .sub{margin:.35em 0 0;font-size:40pt;line-height:1.15;font-weight:500;text-wrap:balance}
+svg.hi{width:1em;height:1em;display:inline-block;flex:none;overflow:visible}
+.tbox{flex:1;min-height:0;overflow:hidden;display:flex;flex-direction:column}
+.tin{margin:auto 0;width:100%}
+.dir{flex-direction:row!important;gap:12mm!important}.dir.rev{flex-direction:row-reverse!important}
+.arrow{flex:0 0 96mm;display:flex;align-items:center}.arrow svg{width:100%;height:auto;display:block}
+.num{display:grid!important;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12mm!important}
+.nbox{overflow:hidden;display:flex;align-items:center;justify-content:center;min-height:0}
+.n{font-weight:800;line-height:.8;white-space:nowrap;font-variant-numeric:tabular-nums;letter-spacing:-.03em}
+.hbox{flex:0 0 auto;max-height:56mm;overflow:hidden;border-bottom:1.1mm solid #000;padding-bottom:4mm}
+.hrow{display:flex;align-items:center;gap:.28em}.hrow .ic2{font-size:.82em}
+.lbox{flex:1;min-height:0;overflow:hidden}
+.lin{width:100%;min-height:100%;display:flex;flex-direction:column}
+.rows .r{display:flex;justify-content:space-between;align-items:baseline;gap:1em;padding:.3em 0;border-bottom:.3mm solid #000;break-inside:avoid}
+.rows .r b{font-weight:700;white-space:nowrap;font-variant-numeric:tabular-nums}
+.rows.two{columns:2;column-gap:16mm}
+.steps{list-style:none;margin:0;padding:0;counter-reset:s}
+.steps li{counter-increment:s;display:flex;gap:.55em;align-items:baseline;padding:.22em 0;line-height:1.25;break-inside:avoid}
+.steps li::before{content:counter(s);flex:none;width:1.3em;font-weight:800}
+.body p{margin:0 0 .55em;line-height:1.3}
+.callout{border:.7mm solid #000;border-radius:3mm;padding:.45em .7em;font-weight:700;margin-top:.5em;line-height:1.25}
+.lfoot{margin-top:auto;padding-top:.7em}
+.note{margin:0;font-size:.72em;line-height:1.3}
+.pay{display:flex;align-items:center;gap:5mm;margin-top:5mm;font-size:15pt;font-weight:700;line-height:1.2}
+.paylogos{display:flex;gap:4mm;flex:none}.paylogos svg{height:11mm;width:auto;display:block}
+.sheet svg.bgi{position:absolute;z-index:0;color:var(--bgc);pointer-events:none}
+
+@page{size:A4 landscape;margin:0}
+@media print{
+  html,body{background:#fff}
+  body>*:not(#print){display:none!important}
+  #print{position:static}
+  #print .sheet{break-after:page;page-break-after:always}
+  #print .sheet:last-child{break-after:auto;page-break-after:auto}
+}
+</style>
+</head>
+<body>
+<header class="bar">
+  <h1>Sign Maker</h1>
+  <button id="bNew">New sign</button>
+  <button id="bSave">Save sign</button>
+  <button id="bPrint" class="primary">Print / save PDF</button>
+</header>
+
+<div class="app">
+  <section class="col" id="editor">
+    <label class="f"><span>Layout</span>
+      <select id="eType">
+        <option value="heading">Heading</option>
+        <option value="direction">Direction (arrow)</option>
+        <option value="number">Big number (e.g. 2 tokens)</option>
+        <option value="prices">Price list</option>
+        <option value="steps">Instructions</option>
+        <option value="notice">Notice</option>
+      </select></label>
+    <label class="f" data-for="number"><span>Big number</span><input id="eNumber"></label>
+    <label class="f"><span id="lTitle">Title</span><textarea id="eTitle" rows="2"></textarea><div class="hint">Press Enter to force a line break.</div></label>
+    <label class="f" data-for="heading direction number"><span>Subtitle</span><textarea id="eSub" rows="2"></textarea></label>
+    <div class="f" data-for="direction"><span>Arrow</span><div class="dirs" id="eDirs"></div></div>
+    <label class="f" data-for="prices"><span>Prices: one per line, item | price</span><textarea id="eRows" rows="6"></textarea></label>
+    <label class="f" data-for="steps"><span>Steps: one per line</span><textarea id="eSteps" rows="6"></textarea></label>
+    <label class="f" data-for="notice"><span>Body (blank line = new paragraph)</span><textarea id="eBody" rows="5"></textarea></label>
+    <label class="f" data-for="notice"><span>Boxed line</span><textarea id="eCallout" rows="2"></textarea></label>
+    <label class="f" data-for="prices steps"><span>Small note under list</span><textarea id="eNote" rows="2"></textarea></label>
+    <label class="chk" data-for="prices"><input type="checkbox" id="ePay"> Show accepted payments</label>
+    <label class="f" data-for="prices" data-paytext><span>Payments text</span><input id="ePayText"></label>
+
+    <details class="set">
+      <summary>Footer</summary>
+      <label class="f"><span>Left</span><input id="eFootL"></label>
+      <label class="f"><span>Right</span><input id="eFootR"></label>
+    </details>
+    <details class="set" open>
+      <summary>Background icons</summary>
+      <label class="chk"><input type="checkbox" id="eBg"> Scatter muted icons</label>
+      <div data-bg>
+        <div class="f"><span>Icons to scatter</span>
+          <div class="ictools"><button type="button" id="bXmas">Christmas set</button><button type="button" id="bClear">Clear</button><small id="icCount"></small></div>
+          <div class="icgrid" id="icGrid" role="group" aria-label="Background icons"></div>
+        </div>
+        <div class="row">
+          <label class="f" style="flex:1"><span>Amount</span>
+            <select id="eDensity"><option value="few">Few</option><option value="some">Some</option><option value="lots">Lots</option></select></label>
+          <label class="f" style="flex:1"><span>Where</span>
+            <select id="ePlace"><option value="all">All over</option><option value="edges">Around the edges</option></select></label>
+        </div>
+        <div class="row">
+          <label class="f" style="flex:1"><span>Shade</span>
+            <select id="eShade"><option value="#f0f0f0">Very faint</option><option value="#e6e6e6">Faint</option><option value="#d6d6d6">Light</option></select></label>
+          <div class="f" style="flex:1"><span>&nbsp;</span><button id="bShuffle" type="button" style="width:100%">Shuffle</button></div>
+        </div>
+      </div>
+    </details>
+  </section>
+
+  <main class="stage">
+    <div class="pv" id="pvMain"></div>
+    <p class="status" id="status"></p>
+    <div class="savedhead"><h2>Saved signs</h2><button id="bPrintAll" hidden>Print all saved</button></div>
+    <div class="grid" id="saved"></div>
+    <p class="empty" id="empty">Nothing saved yet. Signs you save are kept in this browser.</p>
+  </main>
+</div>
+
+<div class="toast" id="toast"><span id="toastMsg"></span><button id="toastUndo">Undo</button></div>
+<div id="print"></div>
+
+<script>
+{
+const KEY_SAVED='signmaker.saved.v2',KEY_DRAFT='signmaker.draft.v2';
+const THEME=['snowflake','snow','star','stars','sparkles','gift','candy-cane','bell','pine-tree','tree-01','cookie','heart','toy-train','balloons'];
+const ICONS=['kid','baby-01','user-group','information-circle','alert-02','cancel-circle','location-01','house-01',
+ 'toilet-01','toilet-02','waste','delete-02','recycle-01','recycle-03','camera-01',
+ 'beer','drink','cup-soda','glass-water','coffee-01','tea','hotdog','pizza-01','dish-01','birthday-cake','cupcake-01','cookie','ice-cream-01','candy-cane','chocolate','candy',
+ 'coins-01','coins-02','credit-card-accept','nfc','money-01','money-bag-02','wallet-01','tag-01','ticket-01','ticket-02','ticket-star','tickets','gift','trophy','champion','star',
+ 'football','golf-hole','target-01','dice','puzzle','game-controller-01','music-note-01','headphones','paint-board','paint-brush-01','spray-can',
+ 'rabbit','toy-train','toy-brick','rocket-01','party','balloons','bell','snowflake','pine-tree','tree-01','sparkles','smile','heart','fire'];
+const DIRS={'up-left':225,up:270,'up-right':315,left:180,right:0,'down-left':135,down:90,'down-right':45};
+const DIR_GLYPH={'up-left':'↖',up:'↑','up-right':'↗',left:'←',right:'→','down-left':'↙',down:'↓','down-right':'↘'};
+const TYPES={heading:'Heading',direction:'Direction',number:'Number',prices:'Price list',steps:'Instructions',notice:'Notice'};
+
+// HugeIcons free set, loaded as SVG data from the official npm package (one small file per icon).
+const CDN='https://cdn.jsdelivr.net/npm/@hugeicons/core-free-icons@4.4.0/dist/esm/';
+const TAGS=new Set(['path','circle','ellipse','rect','line','polyline','polygon']);
+const svgCache=new Map(); // name -> markup string | null (unavailable) | Promise (loading)
+const pascal=n=>n.split('-').map(p=>p[0].toUpperCase()+p.slice(1)).join('')+'Icon';
+const kebab=k=>k.replace(/[A-Z]/g,c=>'-'+c.toLowerCase());
+function toInner(arr){
+  if(!Array.isArray(arr))return null;
+  return arr.filter(e=>Array.isArray(e)&&TAGS.has(e[0])).map(([tag,a])=>'<'+tag+' '+Object.entries(a||{}).filter(([k])=>k!=='key')
+    .map(([k,v])=>kebab(k)+'="'+String(v).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))+'"').join(' ')+'/>').join('');
+}
+function ensure(names){
+  return Promise.all([...new Set(names)].filter(Boolean).map(n=>{
+    if(svgCache.has(n))return svgCache.get(n);
+    const p=import(CDN+pascal(n)+'.js').then(m=>svgCache.set(n,toInner(m.default))).catch(()=>svgCache.set(n,null));
+    svgCache.set(n,p);return p;
+  }));
+}
+const ready=n=>typeof svgCache.get(n)==='string';
+const svgOf=(n,cls,style='')=>ready(n)?`<svg class="hi ${cls}" viewBox="0 0 24 24" fill="none" aria-hidden="true"${style?` style="${style}"`:''}>${svgCache.get(n)}</svg>`:'';
+const iconsFor=s=>s.bg?s.icons:[];
+let reTmr;
+function need(list){ // load any icons not yet fetched, then redraw once
+  const miss=list.flatMap(iconsFor).filter(n=>n&&!svgCache.has(n));
+  if(miss.length)ensure(miss).then(()=>{clearTimeout(reTmr);reTmr=setTimeout(()=>{renderPreview();renderSaved();renderEditor()},30)});
+}
+
+// Payment marks (Font Awesome Free brand icons, supplied by the user; CC BY 4.0, fontawesome.com/license/free)
+const PAY=[
+  ['Google Pay','M105.7 279L105.7 320.2L162.8 320.2C161.6 326.8 159.2 333.1 155.6 338.7C152 344.3 147.2 349.1 141.7 352.8C132.2 359.4 120 363.1 105.7 363.1C78.1 363.1 54.8 344.2 46.4 318.9C42 305.6 42 291.2 46.4 277.9C54.8 252.4 78.1 233.5 105.7 233.5C113.2 233.4 120.6 234.7 127.6 237.5C134.6 240.3 140.9 244.4 146.2 249.6L176.5 219C157.4 200.9 132.1 190.9 105.8 191.2C86.1 191.3 66.9 196.9 50.2 207.3C33.5 217.7 20.1 232.6 11.4 250.3C3.9 265.2 0 281.7 0 298.4C0 315.1 3.9 331.6 11.3 346.5L11.3 346.7C20 364.4 33.4 379.2 50.1 389.7C66.8 400.2 86 405.7 105.7 405.7C134.2 405.7 158.2 396.2 175.7 379.8C195.7 361.2 207.1 333.6 207.1 300.9C207.1 293.6 206.5 286.3 205.3 279.1L105.6 279.1zM495.1 275C485 265.6 471.2 260.9 453.7 260.9C431.2 260.9 414.4 269.2 403.2 285.8L424.1 299C431.7 287.7 442.2 282 455.4 282C463.8 282 471.9 285.2 478.1 290.8C481.1 293.4 483.6 296.7 485.2 300.4C486.8 304.1 487.7 308 487.7 312.1L487.7 317.6C478.6 312.5 467.1 309.8 453.1 309.8C436.7 309.8 423.5 313.7 413.6 321.6C403.7 329.5 398.8 339.9 398.8 353.2C398.6 359.1 399.8 365 402.2 370.4C404.6 375.8 408.2 380.6 412.7 384.5C421.9 392.8 433.7 397 447.5 397C463.8 397 476.7 389.7 486.5 375.1L487.5 375.1L487.5 392.8L510.1 392.8L510.1 314.1C510.2 297.5 505.2 284.4 495.1 275.1zM475.9 364.3C472.4 367.8 468.3 370.6 463.7 372.5C459.1 374.4 454.2 375.4 449.3 375.4C442.6 375.5 436.2 373.3 431 369.2C428.6 367.4 426.6 365 425.3 362.3C424 359.6 423.3 356.6 423.3 353.6C423.3 346.6 426.5 340.8 432.8 336.2C439.1 331.6 447.3 329.2 456.9 329.2C470.1 329 480.4 332 487.7 338C487.7 348.1 483.7 356.9 476 364.4zM382.2 222.3C376.9 217 370.6 212.8 363.6 210C356.6 207.2 349.2 205.8 341.7 206L279 206L279 392.7L302.6 392.7L302.6 317.1L341.6 317.1C357.6 317.1 371.1 311.7 382.1 301.2C383 300.3 383.9 299.4 384.7 298.5C394.3 288 399.5 274.1 399 259.9C398.5 245.7 392.4 232.2 382.1 222.3L382.1 222.3zM365.6 284.5C362.6 287.7 359 290.2 355 291.9C351 293.6 346.6 294.4 342.3 294.2L302.7 294.2L302.7 229L342.3 229C350.8 229 358.9 232.3 364.9 238.2C371 244.3 374.5 252.5 374.7 261.2C374.9 269.9 371.6 278.2 365.7 284.5L365.7 284.5zM614.3 265L577.8 356.7L577.3 356.7L539.9 265L514.2 265L566 384.6L536.6 448.9L560.9 448.9L639.9 265L614.2 265z'],
+  ['Apple Pay','M116.9 222.5C109.4 231.4 97.4 238.4 85.4 237.4C83.9 225.4 89.8 212.6 96.7 204.8C104.2 195.7 117.3 189.2 128 188.7C129.2 201.1 124.3 213.4 116.9 222.5zM127.8 239.7C110.4 238.7 95.5 249.6 87.3 249.6C78.9 249.6 66.3 240.2 52.5 240.5C34.6 240.8 18 250.9 8.9 267C-9.9 299.3 4 347 22.2 373.3C31.1 386.3 41.7 400.6 55.7 400.1C69 399.6 74.2 391.5 90.2 391.5C106.3 391.5 111 400.1 125 399.9C139.5 399.6 148.6 386.9 157.5 373.9C167.6 359.1 171.8 344.8 172 344C171.7 343.7 144 333.1 143.7 301.1C143.4 274.3 165.6 261.6 166.6 260.8C154.1 242.2 134.6 240.2 127.8 239.7zM228.2 203.5L228.2 398.4L258.5 398.4L258.5 331.8L300.4 331.8C338.7 331.8 365.5 305.5 365.5 267.5C365.5 229.5 339.1 203.5 301.4 203.5L228.2 203.5zM258.5 229L293.4 229C319.7 229 334.7 243 334.7 267.6C334.7 292.2 319.7 306.4 293.3 306.4L258.5 306.4L258.5 229zM420.7 399.9C439.7 399.9 457.3 390.3 465.3 375L465.9 375L465.9 398.4L493.9 398.4L493.9 301.4C493.9 273.3 471.4 255.1 436.8 255.1C404.7 255.1 380.9 273.5 380 298.7L407.3 298.7C409.6 286.7 420.7 278.8 435.9 278.8C454.4 278.8 464.8 287.4 464.8 303.3L464.8 314.1L427 316.4C391.9 318.5 372.9 332.9 372.9 357.9C373 383.1 392.6 399.9 420.7 399.9zM428.9 376.8C412.8 376.8 402.5 369 402.5 357.2C402.5 344.9 412.4 337.8 431.3 336.7L464.9 334.6L464.9 345.6C464.9 363.8 449.4 376.8 428.9 376.8zM531.4 451.4C560.9 451.4 574.8 440.1 586.9 406L640 257L609.2 257L573.6 372.1L573 372.1L537.4 257L505.8 257L557 398.9L554.2 407.5C549.6 422.1 542.1 427.8 528.7 427.8C526.3 427.8 521.7 427.5 519.8 427.3L519.8 450.7C521.6 451.1 529.1 451.4 531.4 451.4z'],
+  ['Visa','M502.1 295.3C502.1 295.3 509.7 332.5 511.4 340.3L478 340.3C481.3 331.4 494 296.8 494 296.8C493.8 297.1 497.3 287.7 499.3 281.9L502.1 295.3zM608 144L608 496C608 522.5 586.5 544 560 544L80 544C53.5 544 32 522.5 32 496L32 144C32 117.5 53.5 96 80 96L560 96C586.5 96 608 117.5 608 144zM184.5 395.2L247.7 240L205.2 240L165.9 346L161.6 324.5L147.6 253.1C145.3 243.2 138.2 240.4 129.4 240L64.7 240L64 243.1C79.8 247.1 93.9 252.9 106.2 260.2L142 395.2L184.5 395.2zM278.9 395.4L304.1 240L263.9 240L238.8 395.4L278.9 395.4zM418.8 344.6C419 326.9 408.2 313.4 385.1 302.3C371 295.2 362.4 290.4 362.4 283.1C362.6 276.5 369.7 269.7 385.5 269.7C398.6 269.4 408.2 272.5 415.4 275.6L419 277.3L424.5 243.7C416.6 240.6 404 237.1 388.5 237.1C348.8 237.1 320.9 258.3 320.7 288.5C320.4 310.8 340.7 323.2 355.9 330.7C371.4 338.3 376.7 343.3 376.7 350C376.5 360.4 364.1 365.2 352.6 365.2C336.6 365.2 328 362.7 314.9 356.9L309.6 354.4L304 389.3C313.4 393.6 330.8 397.4 348.8 397.6C391 397.7 418.5 376.8 418.8 344.6zM560 395.4L527.6 240L496.5 240C486.9 240 479.6 242.8 475.5 252.9L415.8 395.4L458 395.4C458 395.4 464.9 376.2 466.4 372.1L518 372.1C519.2 377.6 522.8 395.4 522.8 395.4L560 395.4z'],
+  ['Mastercard','M514.9 474.3C514.9 481.1 510.3 486 503.7 486C496.9 486 492.5 480.8 492.5 474.3C492.5 467.8 496.9 462.6 503.7 462.6C510.3 462.6 514.9 467.8 514.9 474.3zM204.1 462.6C197 462.6 192.9 467.8 192.9 474.3C192.9 480.8 197 486 204.1 486C210.6 486 215 481.1 215 474.3C214.9 467.8 210.6 462.6 204.1 462.6zM321.6 462.3C316.2 462.3 312.9 465.8 312.1 471L331.2 471C330.3 465.3 326.8 462.3 321.6 462.3zM429.4 462.6C422.6 462.6 418.5 467.8 418.5 474.3C418.5 480.8 422.6 486 429.4 486C436.2 486 440.6 481.1 440.6 474.3C440.6 467.8 436.2 462.6 429.4 462.6zM535.3 488.7C535.3 489 535.6 489.2 535.6 489.8C535.6 490.1 535.3 490.3 535.3 490.9C535 491.2 535 491.4 534.8 491.7C534.5 492 534.3 492.2 533.7 492.2C533.4 492.5 533.2 492.5 532.6 492.5C532.3 492.5 532.1 492.5 531.5 492.2C531.2 492.2 531 491.9 530.7 491.7C530.4 491.4 530.2 491.2 530.2 490.9C529.9 490.4 529.9 490.1 529.9 489.8C529.9 489.3 529.9 489 530.2 488.7C530.2 488.2 530.5 487.9 530.7 487.6C531 487.3 531.2 487.3 531.5 487.1C532 486.8 532.3 486.8 532.6 486.8C533.1 486.8 533.4 486.8 533.7 487.1C534.2 487.4 534.5 487.4 534.8 487.6C535.1 487.8 535 488.2 535.3 488.7zM533.1 490.1C533.6 490.1 533.6 489.8 533.9 489.8C534.2 489.5 534.2 489.3 534.2 489C534.2 488.7 534.2 488.5 533.9 488.2C533.6 488.2 533.4 487.9 532.8 487.9L531.2 487.9L531.2 491.4L532 491.4L532 490L532.3 490L533.4 491.4L534.2 491.4L533.1 490.1zM608 145L608 497C608 523.5 586.5 545 560 545L80 545C53.5 545 32 523.5 32 497L32 145C32 118.5 53.5 97 80 97L560 97C586.5 97 608 118.5 608 145zM96 284.6C96 361.1 158.1 423.1 234.5 423.1C261.7 423.1 288.4 414.9 311 400C238.1 340.7 238.6 228.8 311 169.5C288.4 154.5 261.7 146.4 234.5 146.4C158.1 146.3 96 208.4 96 284.6zM320 393.4C390.5 338.4 390.2 231.2 320 175.9C249.8 231.2 249.5 338.5 320 393.4zM177.7 469.7C177.7 461 172 455.3 163 455C158.4 455 153.5 456.4 150.2 461.5C147.8 457.4 143.7 455 138 455C134.2 455 130.4 456.4 127.4 460.4L127.4 456L119.2 456L119.2 492.7L127.4 492.7C127.4 473.8 124.9 462.5 136.4 462.5C146.6 462.5 144.6 472.7 144.6 492.7L152.5 492.7C152.5 474.4 150 462.5 161.5 462.5C171.7 462.5 169.7 472.5 169.7 492.7L177.9 492.7L177.9 469.7L177.7 469.7zM222.6 456L214.7 456L214.7 460.4C212 457.1 208.2 455 203 455C192.7 455 184.8 463.2 184.8 474.3C184.8 485.5 192.7 493.6 203 493.6C208.2 493.6 212 491.7 214.7 488.2L214.7 492.8L222.6 492.8L222.6 456zM263.1 481.6C263.1 466.6 240.2 473.4 240.2 466.4C240.2 460.7 252.1 461.6 258.7 465.3L262 458.8C252.6 452.7 231.8 452.8 231.8 467C231.8 481.3 254.7 475.3 254.7 482C254.7 488.3 241.2 487.8 234 482.8L230.5 489.1C241.7 496.7 263.1 495.1 263.1 481.6zM298.5 490.9L296.3 484.1C292.5 486.2 284.1 488.5 284.1 480L284.1 463.4L297.2 463.4L297.2 456L284.1 456L284.1 444.8L275.9 444.8L275.9 456L268.3 456L268.3 463.3L275.9 463.3L275.9 480C275.9 497.6 293.2 494.4 298.5 490.9zM311.8 477.5L339.3 477.5C339.3 461.3 331.9 454.9 321.9 454.9C311.3 454.9 303.7 462.8 303.7 474.2C303.7 494.7 326.3 498.1 337.5 488.4L333.7 482.4C325.9 488.8 314.1 488.2 311.8 477.5zM370.9 456C366.3 454 359.3 454.2 355.7 460.4L355.7 456L347.5 456L347.5 492.7L355.7 492.7L355.7 472C355.7 460.4 365.2 461.9 368.5 463.6L370.9 456zM381.5 474.3C381.5 462.9 393.1 459.2 402.2 465.9L406 459.4C394.4 450.3 373.3 455.3 373.3 474.4C373.3 494.2 395.7 498.2 406 489.4L402.2 482.9C393 489.4 381.5 485.5 381.5 474.3zM448.2 456L440 456L440 460.4C431.7 449.4 410.1 455.6 410.1 474.3C410.1 493.5 432.5 499 440 488.2L440 492.8L448.2 492.8L448.2 456zM481.9 456C479.5 454.8 470.9 453.1 466.7 460.4L466.7 456L458.8 456L458.8 492.7L466.7 492.7L466.7 472C466.7 461 475.7 461.7 479.5 463.6L481.9 456zM522.2 441.1L514.3 441.1L514.3 460.4C506.1 449.5 484.4 455.3 484.4 474.3C484.4 493.7 506.9 498.9 514.3 488.2L514.3 492.8L522.2 492.8L522.2 441.1zM529.8 366L529.8 370.6L530.6 370.6L530.6 366L532.5 366L532.5 365.2L527.9 365.2L527.9 366L529.8 366zM536.4 489.8C536.4 489.3 536.4 488.7 536.1 488.2C535.8 487.9 535.6 487.4 535.3 487.1C535 486.8 534.5 486.6 534.2 486.3C533.7 486.3 533.1 486 532.6 486C532.3 486 531.8 486.3 531.2 486.3C530.7 486.6 530.4 486.8 530.1 487.1C529.6 487.4 529.3 487.9 529.3 488.2C529 488.7 529 489.3 529 489.8C529 490.1 529 490.6 529.3 491.2C529.3 491.5 529.6 492 530.1 492.3C530.4 492.6 530.6 492.8 531.2 493.1C531.7 493.4 532.3 493.4 532.6 493.4C533.1 493.4 533.7 493.4 534.2 493.1C534.5 492.8 535 492.6 535.3 492.3C535.6 492 535.8 491.5 536.1 491.2C536.4 490.6 536.4 490.1 536.4 489.8zM539.6 365.1L538.2 365.1L536.6 368.6L535 365.1L533.6 365.1L533.6 370.5L534.4 370.5L534.4 366.4L536 369.9L537.1 369.9L538.5 366.4L538.5 370.5L539.6 370.5L539.6 365.1zM544 284.6C544 208.4 481.9 146.3 405.5 146.3C378.3 146.3 351.6 154.5 329 169.4C401.1 228.7 402.2 340.9 329 399.9C351.6 414.9 378.5 423 405.5 423C481.9 423.1 544 361.1 544 284.6z']
+];
+const payHTML=s=>s.pay?`<div class="pay"><div class="paylogos">${PAY.map(([n,d])=>`<svg viewBox="0 96 640 448" role="img" aria-label="${n}"><path fill="#000" d="${d}"/></svg>`).join('')}</div><span>${br(s.payText)}</span></div>`:'';
+const uid=()=>Math.random().toString(36).slice(2,9);
+const BLANK={id:null,type:'heading',title:'',sub:'',number:'',arrow:'right',rows:'',steps:'',body:'',callout:'',note:'',pay:false,payText:'Card and contactless payments accepted',icon:'',
+  footL:'',footR:'',bg:true,icons:null,density:'some',place:'all',shade:'#e6e6e6',seed:7};
+const norm=o=>{const s={...BLANK,...o};
+  if(!Array.isArray(s.icons))s.icons=s.pool==='sign'&&s.icon?[s.icon]:s.pool==='mix'&&s.icon?[...THEME,s.icon]:[...THEME];
+  s.icons=s.icons.filter(n=>typeof n==='string'&&/^[a-z0-9-]+$/.test(n));delete s.pool;delete s.icon;if(!['few','some','lots'].includes(s.density))s.density='some';if(!['#f0f0f0','#e6e6e6','#d6d6d6'].includes(s.shade))s.shade='#e6e6e6';return s};
+const load=(k,d)=>{try{const v=JSON.parse(localStorage.getItem(k));return v??d}catch(e){return d}};
+const store=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v));return true}catch(e){return false}};
+
+let saved=(load(KEY_SAVED,[])||[]).filter(x=>x&&typeof x==='object').map(norm);
+let cur=norm(load(KEY_DRAFT,null)||{type:'direction',title:'Bar',arrow:'right',icons:[...THEME,'beer']});
+
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const br=s=>esc(s).replace(/\n/g,'<br>');
+const lines=s=>String(s||'').split('\n').map(x=>x.trim()).filter(Boolean);
+const icon=(n,cls)=>n?svgOf(n,cls):'';
+const label=s=>((s.type==='number'?s.number+' ':'')+(s.title||'Untitled')).replace(/\n/g,' ');
+
+function rng(a){return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+
+// Large, faint icons dart-thrown across the page so they don't pile up; they may bleed off the edges.
+const DENS={few:{n:3,min:120,max:160},some:{n:5,min:95,max:130},lots:{n:8,min:70,max:100}};
+function bgHTML(s){
+  if(!s.bg)return'';
+  const pool=s.icons.filter(ready);
+  if(!pool.length)return'';
+  const r=rng((+s.seed||1)*7919+1),d=DENS[s.density]||DENS.some,placed=[],out=[];
+  for(let k=0;k<600&&placed.length<d.n;k++){
+    const size=d.min+r()*(d.max-d.min),x=-12+r()*321,y=-12+r()*234;
+    if(s.place==='edges'&&x>60&&x<237&&y>48&&y<162)continue;
+    if(placed.some(p=>Math.hypot(p.x-x,p.y-y)<(p.size+size)*.5*.92))continue;
+    placed.push({x,y,size});
+  }
+  let last='';
+  for(const p of placed){
+    let n=pool[Math.floor(r()*pool.length)];
+    if(n===last&&pool.length>1)n=pool[(pool.indexOf(n)+1)%pool.length];last=n;
+    const rot=Math.round((r()-.5)*50);
+    out.push(svgOf(n,'bgi',`left:${p.x.toFixed(1)}mm;top:${p.y.toFixed(1)}mm;font-size:${p.size.toFixed(1)}mm;transform:translate(-50%,-50%) rotate(${rot}deg)`));
+  }
+  return out.join('');
+}
+function arrowSVG(dir){
+  const d=DIRS[dir]??0;
+  return `<svg viewBox="0 0 100 100" aria-hidden="true"><path transform="rotate(${d} 50 50)" d="M8 38H54V14L94 50L54 86V62H8Z" fill="#000" stroke="#000" stroke-width="5" stroke-linejoin="round"/></svg>`;
+}
+
+function sheetHTML(s){
+  let m='';
+  const sub=s.sub?`<p class="sub">${br(s.sub)}</p>`:'';
+  const head=`<div class="hbox"><h1 class="t">${br(s.title)}</h1></div>`;
+  if(s.type==='heading'){
+    m=`<div class="m"><div class="tbox"><div class="tin"><h1 class="t">${br(s.title)}</h1>${sub}</div></div></div>`;
+  }else if(s.type==='direction'){
+    m=`<div class="m dir ${String(s.arrow).includes('left')?'rev':''}"><div class="tbox"><div class="tin"><h1 class="t">${br(s.title)}</h1>${sub}</div></div><div class="arrow">${arrowSVG(s.arrow)}</div></div>`;
+  }else if(s.type==='number'){
+    m=`<div class="m num"><div class="nbox"><span class="n">${esc(s.number||'0')}</span></div><div class="tbox"><div class="tin"><h1 class="t">${br(s.title)}</h1>${sub}</div></div></div>`;
+  }else if(s.type==='prices'){
+    const rs=lines(s.rows).map(l=>{const [a,...b]=l.split('|');return `<div class="r"><span>${esc(a.trim())}</span><b>${esc(b.join('|').trim())}</b></div>`});
+    m=`<div class="m">${head}<div class="lbox"><div class="lin"><div class="rows ${rs.length>7?'two':''}">${rs.join('')}</div><div class="lfoot">${s.note?`<p class="note">${br(s.note)}</p>`:''}${payHTML(s)}</div></div></div></div>`;
+  }else if(s.type==='steps'){
+    m=`<div class="m">${head}<div class="lbox"><div class="lin"><ol class="steps">${lines(s.steps).map(l=>`<li>${esc(l)}</li>`).join('')}</ol>${s.note?`<p class="note">${br(s.note)}</p>`:''}</div></div></div>`;
+  }else{
+    const ps=String(s.body||'').split(/\n\s*\n/).map(p=>p.trim()).filter(Boolean).map(p=>`<p>${br(p)}</p>`).join('');
+    m=`<div class="m">${head}<div class="lbox"><div class="lin"><div class="body">${ps}</div>${s.callout?`<div class="callout">${br(s.callout)}</div>`:''}</div></div></div>`;
+  }
+  return `<div class="sheet" data-type="${esc(s.type)}" style="--bgc:${esc(s.shade)}">${bgHTML(s)}${m}<footer><span>${esc(s.footL)}</span><span>${esc(s.footR)}</span></footer></div>`;
+}
+
+// Type scale: each sign snaps to the largest step that fits, so sizes repeat from sign to sign.
+const T_BIG=[200,170,144,120,100,84,72,60,50,42,36,30];
+const T_HEAD=[110,96,84,72,60,50,42,36];
+const T_LIST=[64,56,50,44,38,34,30,27,24,21,18,16,14];
+const T_NUM=[440,380,320,270,220,180,140,110];
+const T_SUB=[40,34,28,24,20];
+const fits=(box,node)=>box.scrollHeight<=box.clientHeight+1&&box.scrollWidth<=box.clientWidth+1&&(!node||node.scrollWidth<=node.clientWidth+1);
+function fitIn(node,box,steps,check){for(const p of steps){node.style.fontSize=p+'pt';if(fits(box,check))return true}return false}
+function fitSheet(el){
+  const type=el.dataset.type,t=el.querySelector('.t');
+  if(type==='heading'||type==='direction'||type==='number'){
+    if(type==='number')fitIn(el.querySelector('.n'),el.querySelector('.nbox'),T_NUM);
+    const box=el.querySelector('.tbox'),sub=el.querySelector('.sub');
+    if(!fitIn(t,box,T_BIG,t)&&sub){for(const p of T_SUB){sub.style.fontSize=p+'pt';if(fits(box,t))break}}
+  }else{
+    fitIn(t,el.querySelector('.hbox'),T_HEAD);
+    fitIn(el.querySelector('.lin'),el.querySelector('.lbox'),T_LIST);
+  }
+}
+function mount(pv,s){pv.innerHTML=sheetHTML(s);const sh=pv.firstElementChild;fitSheet(sh);scaleIn(pv);return sh}
+function scaleIn(pv){const sh=pv.querySelector('.sheet');if(sh)sh.style.transform=`scale(${pv.clientWidth/sh.offsetWidth})`}
+
+// ---------- Rendering ----------
+const isSaved=()=>cur.id&&saved.some(x=>x.id===cur.id);
+const dirty=()=>{if(!isSaved())return true;const a=saved.find(x=>x.id===cur.id);return JSON.stringify(a)!==JSON.stringify(cur)};
+function renderStatus(){
+  $('bSave').textContent=isSaved()?(dirty()?'Update saved sign':'Saved ✓'):'Save sign';
+  $('status').textContent=isSaved()?(dirty()?'Unsaved changes to this saved sign.':'This sign is saved in this browser.'):'Not saved yet.';
+}
+function renderPreview(){need([cur]);mount($('pvMain'),cur);renderStatus();store(KEY_DRAFT,cur)}
+function renderSaved(){
+  need(saved);const g=$('saved');
+  g.innerHTML=saved.map(s=>`<figure data-id="${esc(s.id)}" class="${s.id===cur.id?'on':''}"><div class="pv" title="Open this sign"></div>
+    <figcaption><span>${esc(label(s))}</span><button type="button" data-del aria-label="Delete ${esc(label(s))}">Delete</button></figcaption></figure>`).join('');
+  g.querySelectorAll('figure').forEach((f,i)=>mount(f.querySelector('.pv'),saved[i]));
+  $('empty').hidden=saved.length>0;$('bPrintAll').hidden=saved.length<2;
+  $('bPrintAll').textContent=`Print all saved (${saved.length})`;
+}
+const SHOW={eNumber:'number',eTitle:'title',eSub:'sub',eRows:'rows',eSteps:'steps',eBody:'body',eCallout:'callout',eNote:'note',ePayText:'payText',
+  eFootL:'footL',eFootR:'footR',eDensity:'density',ePlace:'place',eShade:'shade'};
+function renderEditor(){
+  $('eType').value=cur.type;
+  for(const id in SHOW)$(id).value=cur[SHOW[id]]??'';
+  $('ePay').checked=!!cur.pay;
+  $('eBg').checked=!!cur.bg;document.querySelector('[data-bg]').hidden=!cur.bg;renderGrid();
+  $('lTitle').textContent=cur.type==='number'?'Label (e.g. tokens)':'Title';
+  document.querySelectorAll('[data-for]').forEach(el=>el.hidden=!el.dataset.for.split(' ').includes(cur.type));
+  if(cur.type==='prices'&&!cur.pay)document.querySelector('[data-paytext]').hidden=true;
+  $('eDirs').querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.d===cur.arrow));
+}
+function renderAll(){renderEditor();renderPreview();renderSaved()}
+
+// ---------- Editor wiring ----------
+$('eDirs').innerHTML=Object.keys(DIRS).map(d=>`<button type="button" data-d="${d}" aria-label="Arrow ${d}">${DIR_GLYPH[d]}</button>`).join('');
+$('eDirs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;cur.arrow=b.dataset.d;renderEditor();renderPreview()});
+const ALL=[...new Set([...THEME,...ICONS])];
+const nice=n=>n.replace(/-0?\d+$/,'').replace(/-/g,' ');
+function renderGrid(){
+  const g=$('icGrid'),on=new Set(cur.icons);
+  g.innerHTML=ALL.filter(n=>svgCache.get(n)!==null).map(n=>`<button type="button" data-n="${n}" aria-pressed="${on.has(n)}" title="${nice(n)}" aria-label="${nice(n)}">${svgOf(n,'')}</button>`).join('');
+  $('icCount').textContent=cur.icons.length?`${cur.icons.length} selected`:'None selected';
+}
+$('icGrid').addEventListener('click',e=>{const b=e.target.closest('button[data-n]');if(!b)return;const n=b.dataset.n;
+  cur.icons=cur.icons.includes(n)?cur.icons.filter(x=>x!==n):[...cur.icons,n];renderGrid();renderPreview()});
+$('bXmas').addEventListener('click',()=>{cur.icons=[...THEME];renderGrid();renderPreview()});
+$('bClear').addEventListener('click',()=>{cur.icons=[];renderGrid();renderPreview()});
+ensure(ALL).then(renderAll);
+let tmr;
+for(const id in SHOW)$(id).addEventListener('input',()=>{cur[SHOW[id]]=$(id).value;
+  clearTimeout(tmr);tmr=setTimeout(renderPreview,120)});
+$('eType').addEventListener('change',()=>{cur.type=$('eType').value;
+  if(cur.type==='prices'&&!cur.rows)cur.rows='Item | £0.00';
+  if(cur.type==='steps'&&!cur.steps)cur.steps='First step\nSecond step';
+  if(cur.type==='number'&&!cur.number)cur.number='1';
+  if(cur.type==='notice'&&!cur.body)cur.body='Write your message here.';
+  renderEditor();renderPreview()});
+$('ePay').addEventListener('change',()=>{cur.pay=$('ePay').checked;renderEditor();renderPreview()});
+$('eBg').addEventListener('change',()=>{cur.bg=$('eBg').checked;renderEditor();renderPreview()});
+$('bShuffle').addEventListener('click',()=>{cur.seed=Math.floor(Math.random()*1e6);renderPreview()});
+
+// ---------- Save / load ----------
+let undo=null,toastT;
+function toast(msg,fn){$('toastMsg').textContent=msg;undo=fn;$('toastUndo').hidden=!fn;$('toast').style.display='flex';clearTimeout(toastT);toastT=setTimeout(()=>{$('toast').style.display='none';undo=null},6000)}
+$('toastUndo').addEventListener('click',()=>{if(undo)undo();$('toast').style.display='none'});
+function persist(){if(!store(KEY_SAVED,saved))toast('Couldn’t save — this browser is blocking storage')}
+
+$('bSave').addEventListener('click',()=>{
+  if(isSaved()){if(!dirty())return;const i=saved.findIndex(x=>x.id===cur.id);saved[i]={...cur};toast('Saved sign updated')}
+  else{cur.id=uid();saved.unshift({...cur});toast('Sign saved')}
+  persist();renderSaved();renderPreview();
+});
+$('bNew').addEventListener('click',()=>{
+  const keep={footL:cur.footL,footR:cur.footR,bg:cur.bg,icons:[...cur.icons],density:cur.density,place:cur.place,shade:cur.shade};
+  cur=norm({...keep,seed:Math.floor(Math.random()*1e6)});renderAll();$('eTitle').focus();
+});
+$('saved').addEventListener('click',e=>{
+  const f=e.target.closest('figure');if(!f)return;const i=saved.findIndex(x=>x.id===f.dataset.id);if(i<0)return;
+  if(e.target.closest('[data-del]')){
+    const s=saved.splice(i,1)[0];persist();if(cur.id===s.id)cur.id=null;renderSaved();renderStatus();
+    toast(`Deleted “${label(s)}”`,()=>{saved.splice(i,0,s);persist();if(!cur.id&&JSON.stringify({...cur,id:s.id})===JSON.stringify(s))cur.id=s.id;renderSaved();renderStatus()});
+    return;
+  }
+  cur={...saved[i]};renderAll();window.scrollTo({top:0,behavior:'smooth'});
+});
+
+// ---------- Print ----------
+let printList=null;
+function buildPrint(){
+  const list=printList||[cur];
+  const p=$('print');p.innerHTML=list.map(sheetHTML).join('');
+  p.querySelectorAll('.sheet').forEach(fitSheet);
+}
+async function doPrint(list){
+  try{await document.fonts.ready}catch(e){}
+  try{await ensure(list.flatMap(iconsFor))}catch(e){}
+  printList=list;buildPrint();window.print();printList=null;
+}
+window.addEventListener('beforeprint',buildPrint);
+$('bPrint').addEventListener('click',()=>doPrint([cur]));
+$('bPrintAll').addEventListener('click',()=>doPrint(saved));
+
+new ResizeObserver(()=>document.querySelectorAll('.pv').forEach(scaleIn)).observe(document.querySelector('.stage'));
+renderAll();
+if(document.fonts){document.fonts.ready.then(renderAll);document.fonts.addEventListener?.('loadingdone',()=>{renderPreview();renderSaved()})}
+}
+</script>
+</body>
+</html>
