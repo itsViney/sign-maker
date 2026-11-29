@@ -111,6 +111,9 @@ svg.hi{width:1em;height:1em;display:inline-block;flex:none;overflow:visible}
   <h1>Sign Maker</h1>
   <button id="bNew">New sign</button>
   <button id="bSave">Save sign</button>
+  <button id="bExport" title="Download this sign as a file">Export</button>
+  <button id="bImport" title="Load signs from an exported file">Import</button>
+  <input type="file" id="fImport" accept=".json,application/json" multiple hidden>
   <button id="bPrint" class="primary">Print / save PDF</button>
 </header>
 
@@ -168,7 +171,7 @@ svg.hi{width:1em;height:1em;display:inline-block;flex:none;overflow:visible}
   <main class="stage">
     <div class="pv" id="pvMain"></div>
     <p class="status" id="status"></p>
-    <div class="savedhead"><h2>Saved signs</h2><button id="bPrintAll" hidden>Print all saved</button></div>
+    <div class="savedhead"><h2>Saved signs</h2><button id="bExportAll" hidden>Export all</button><button id="bPrintAll" hidden>Print all saved</button></div>
     <div class="grid" id="saved"></div>
     <p class="empty" id="empty">Nothing saved yet. Signs you save are kept in this browser.</p>
   </main>
@@ -229,7 +232,13 @@ const payHTML=s=>s.pay?`<div class="pay"><div class="paylogos">${PAY.map(([n,d])
 const uid=()=>Math.random().toString(36).slice(2,9);
 const BLANK={id:null,type:'heading',title:'',sub:'',number:'',arrow:'right',rows:'',steps:'',body:'',callout:'',note:'',pay:false,payText:'Card and contactless payments accepted',icon:'',
   footL:'',footR:'',bg:true,icons:null,density:'some',place:'all',shade:'#e6e6e6',seed:7};
-const norm=o=>{const s={...BLANK,...o};
+const norm=o=>{o=o&&typeof o==='object'?o:{};const s={...BLANK};
+  for(const k in BLANK){if(!(k in o))continue;const v=o[k],d=BLANK[k];
+    if(typeof d==='string')s[k]=v==null?'':String(v);else if(typeof d==='boolean')s[k]=!!v;else s[k]=v}
+  if(o.pool!=null)s.pool=String(o.pool);if(o.icon)s.icon=String(o.icon);
+  s.id=typeof o.id==='string'&&/^[a-z0-9]{1,20}$/i.test(o.id)?o.id:null;
+  s.seed=Number.isFinite(+o.seed)?Math.floor(+o.seed)%1e7:7;
+  if(!(s.type in TYPES))s.type='heading';if(!(s.arrow in DIRS))s.arrow='right';
   if(!Array.isArray(s.icons))s.icons=s.pool==='sign'&&s.icon?[s.icon]:s.pool==='mix'&&s.icon?[...THEME,s.icon]:[...THEME];
   s.icons=s.icons.filter(n=>typeof n==='string'&&/^[a-z0-9-]+$/.test(n));delete s.pool;delete s.icon;if(!['few','some','lots'].includes(s.density))s.density='some';if(!['#f0f0f0','#e6e6e6','#d6d6d6'].includes(s.shade))s.shade='#e6e6e6';return s};
 const load=(k,d)=>{try{const v=JSON.parse(localStorage.getItem(k));return v??d}catch(e){return d}};
@@ -329,9 +338,9 @@ function renderPreview(){need([cur]);mount($('pvMain'),cur);renderStatus();store
 function renderSaved(){
   need(saved);const g=$('saved');
   g.innerHTML=saved.map(s=>`<figure data-id="${esc(s.id)}" class="${s.id===cur.id?'on':''}"><div class="pv" title="Open this sign"></div>
-    <figcaption><span>${esc(label(s))}</span><button type="button" data-del aria-label="Delete ${esc(label(s))}">Delete</button></figcaption></figure>`).join('');
+    <figcaption><span>${esc(label(s))}</span><button type="button" data-exp aria-label="Export ${esc(label(s))}">Export</button><button type="button" data-del aria-label="Delete ${esc(label(s))}">Delete</button></figcaption></figure>`).join('');
   g.querySelectorAll('figure').forEach((f,i)=>mount(f.querySelector('.pv'),saved[i]));
-  $('empty').hidden=saved.length>0;$('bPrintAll').hidden=saved.length<2;
+  $('empty').hidden=saved.length>0;$('bExportAll').hidden=saved.length<2;$('bPrintAll').hidden=saved.length<2;
   $('bPrintAll').textContent=`Print all saved (${saved.length})`;
 }
 const SHOW={eNumber:'number',eTitle:'title',eSub:'sub',eRows:'rows',eSteps:'steps',eBody:'body',eCallout:'callout',eNote:'note',ePayText:'payText',
@@ -393,12 +402,50 @@ $('bNew').addEventListener('click',()=>{
 });
 $('saved').addEventListener('click',e=>{
   const f=e.target.closest('figure');if(!f)return;const i=saved.findIndex(x=>x.id===f.dataset.id);if(i<0)return;
+  if(e.target.closest('[data-exp]')){exportSigns([saved[i]]);return}
   if(e.target.closest('[data-del]')){
     const s=saved.splice(i,1)[0];persist();if(cur.id===s.id)cur.id=null;renderSaved();renderStatus();
     toast(`Deleted “${label(s)}”`,()=>{saved.splice(i,0,s);persist();if(!cur.id&&JSON.stringify({...cur,id:s.id})===JSON.stringify(s))cur.id=s.id;renderSaved();renderStatus()});
     return;
   }
   cur={...saved[i]};renderAll();window.scrollTo({top:0,behavior:'smooth'});
+});
+
+// ---------- Export / import ----------
+// File format: {"app":"sign-maker","version":1,"signs":[ ...sign settings... ]}
+const slug=t=>String(t||'sign').toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'').slice(0,40)||'sign';
+function exportSigns(list){
+  const data={app:'sign-maker',version:1,exported:new Date().toISOString(),signs:list.map(x=>({...x}))};
+  const name=list.length===1?`sign-${slug(label(list[0]))}.json`:`signs-${new Date().toISOString().slice(0,10)}.json`;
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}));
+  a.download=name;document.body.appendChild(a);a.click();
+  setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000);
+  toast(list.length===1?`Exported “${label(list[0])}”`:`Exported ${list.length} signs`);
+}
+const signsIn=d=>Array.isArray(d)?d:Array.isArray(d?.signs)?d.signs:d&&typeof d==='object'&&('title' in d||'type' in d)?[d]:null;
+const same=(a,b)=>JSON.stringify({...a,id:null})===JSON.stringify({...b,id:null});
+$('bExport').addEventListener('click',()=>exportSigns([cur]));
+$('bExportAll').addEventListener('click',()=>exportSigns(saved));
+$('bImport').addEventListener('click',()=>$('fImport').click());
+$('fImport').addEventListener('change',async()=>{
+  const files=[...$('fImport').files];$('fImport').value='';if(!files.length)return;
+  const incoming=[];let bad=0;
+  for(const f of files){
+    try{if(f.size>5e6)throw 0;const list=signsIn(JSON.parse(await f.text()));if(!list)throw 0;incoming.push(...list.filter(x=>x&&typeof x==='object').map(norm))}
+    catch(e){bad++}
+  }
+  const before=saved.slice(),added=[];let dupes=0;
+  for(const s of incoming){
+    if(saved.some(x=>same(x,s))){dupes++;continue}
+    if(!s.id||saved.some(x=>x.id===s.id))s.id=uid();
+    added.push(s);
+  }
+  saved=[...added,...saved];
+  if(added.length){persist();cur={...added[0]};renderAll()}
+  const msg=[added.length?`Imported ${added.length} sign${added.length===1?'':'s'}`:'No new signs imported',
+    dupes?`${dupes} already saved`:'',bad?`${bad} file${bad===1?'':'s'} couldn’t be read`:''].filter(Boolean).join(' · ');
+  toast(msg,added.length?()=>{saved=before;persist();if(added.some(x=>x.id===cur.id))cur.id=null;renderAll()}:null);
 });
 
 // ---------- Print ----------

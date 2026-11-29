@@ -6,6 +6,7 @@ A single-page tool for making consistent, printable A4 landscape signs: headings
 - Optional large, faint background icons from the free [HugeIcons](https://hugeicons.com) set.
 - Price lists can show an "accepted payments" row (payment marks from [Font Awesome Free](https://fontawesome.com/license/free), CC BY 4.0).
 - Save signs in your browser (localStorage) and print one or all of them.
+- Export a sign (or all saved signs) to a `.json` file and import it in another browser.
 
 ## Making a PDF
 
