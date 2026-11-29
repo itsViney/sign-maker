@@ -8,60 +8,140 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;500;600;700;800;900&display=swap">
 <style>
-/* ---------- App UI ---------- */
-:root{--line:#e2e2e2;--mute:#6b6b6b;--ink:#111;--bg:#f6f6f4}
+/* ---------- App UI: a small design system ----------
+   Tokens below drive every control. Change --accent to re-theme the app. */
+:root{
+  --accent:#2b59c3;--accent-hover:#234aa6;--accent-soft:#e9eefb;--accent-ink:#fff;
+  --bg:#f3f3f0;--surface:#fff;--ink:#17181a;--mute:#6b6e74;--line:#e4e4df;--line-strong:#cdcec8;
+  --ok:#1f7a4d;--warn:#a15c00;
+  --r-sm:8px;--r:12px;--r-lg:16px;
+  --sh-1:0 1px 2px rgba(20,20,30,.06);--sh-2:0 2px 6px rgba(20,20,30,.06),0 12px 32px rgba(20,20,30,.08);
+  --ui:Nunito,system-ui,-apple-system,"Segoe UI",sans-serif;
+}
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
 html,body{margin:0}
-body{font:15px/1.45 Nunito,system-ui,sans-serif;color:var(--ink);background:var(--bg)}
+body{font:500 15px/1.45 var(--ui);color:var(--ink);background:var(--bg)}
 button,input,select,textarea{font:inherit;color:inherit}
-button{background:#fff;border:1px solid #cfcfcf;border-radius:8px;padding:8px 12px;cursor:pointer;min-height:38px}
-button:hover{border-color:#888}
-button.primary{background:#111;color:#fff;border-color:#111}
-button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid #111;outline-offset:2px}
-header.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:12px 16px;border-bottom:1px solid var(--line);background:#fff;position:sticky;top:0;z-index:5}
-header.bar h1{font-size:21px;margin:0 auto 0 0;font-weight:600}
-.app{display:grid;grid-template-columns:360px minmax(0,1fr);min-height:calc(100vh - 63px)}
-.col{border-right:1px solid var(--line);background:#fff;padding:16px;overflow:auto;max-height:calc(100vh - 63px);position:sticky;top:63px}
-h2{font-size:13px;font-weight:500;color:var(--mute);margin:4px 0 10px}
-.row{display:flex;gap:8px;flex-wrap:wrap}
-.f{display:block;margin:0 0 12px}
-.f>span{display:block;font-size:13px;color:var(--mute);margin-bottom:4px}
-.f input,.f select,.f textarea{width:100%;border:1px solid #cfcfcf;border-radius:8px;padding:8px 10px;background:#fff;font-size:16px}
-.f textarea{resize:vertical;min-height:44px}
-.hint{font-size:12px;color:var(--mute);margin-top:3px}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+
+/* Buttons */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:40px;padding:8px 14px;border-radius:var(--r-sm);
+  border:1px solid var(--line-strong);background:var(--surface);font-weight:700;font-size:14px;cursor:pointer;white-space:nowrap;
+  transition:background .12s,border-color .12s,color .12s}
+.btn:hover{border-color:#9a9b96}
+.btn svg{width:17px;height:17px;flex:none}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.btn.primary:hover{background:var(--accent-hover);border-color:var(--accent-hover)}
+.btn.quiet{border-color:transparent;background:transparent}
+.btn.quiet:hover{background:#0000000a}
+.btn.sm{min-height:32px;padding:4px 10px;font-size:13px;border-radius:7px}
+.btn.danger:hover{color:#b3261e;border-color:#e3b5b1;background:#fdf3f2}
+.btn[disabled]{opacity:.5;cursor:default}
+
+/* Shell */
+header.bar{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:10px 16px;background:var(--surface);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:5}
+.brand{display:flex;align-items:center;gap:10px;margin-right:auto;font-size:19px;font-weight:800;letter-spacing:-.01em}
+.brand i{width:30px;height:30px;border-radius:9px;background:var(--accent);display:grid;place-items:center}
+.brand i svg{width:18px;height:18px;color:#fff}
+.bar .sep{width:1px;height:24px;background:var(--line);margin:0 4px}
+.app{display:grid;grid-template-columns:380px minmax(0,1fr);min-height:calc(100vh - 61px)}
+.side{padding:14px;display:flex;flex-direction:column;gap:12px;overflow:auto;max-height:calc(100vh - 61px);position:sticky;top:61px;border-right:1px solid var(--line)}
+
+/* Cards */
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--sh-1);padding:14px}
+.card-h{display:flex;align-items:center;gap:8px;margin:0 0 12px;font-size:14px;font-weight:800}
+.card-h .grow{margin-right:auto}
+details.card>summary{list-style:none;cursor:pointer;margin:0}
+details.card>summary::-webkit-details-marker{display:none}
+details.card>summary::after{content:'';width:8px;height:8px;border-right:2px solid var(--mute);border-bottom:2px solid var(--mute);transform:rotate(45deg);margin:-3px 4px 0 0;transition:transform .15s}
+details.card[open]>summary{margin-bottom:12px}
+details.card[open]>summary::after{transform:rotate(225deg);margin-top:3px}
+
+/* Fields */
+.f{display:block;margin:0 0 12px}.f:last-child{margin-bottom:0}
+.f>span,.lab{display:flex;justify-content:space-between;gap:8px;font-size:13px;font-weight:700;color:var(--mute);margin-bottom:5px}
+.lab output{color:var(--ink)}
+.f input:not([type=range]):not([type=checkbox]),.f select,.f textarea{width:100%;border:1px solid var(--line-strong);border-radius:var(--r-sm);padding:9px 11px;background:var(--surface);font-size:16px;font-weight:500;transition:border-color .12s,box-shadow .12s}
+.f input:not([type=range]):not([type=checkbox]):focus,.f textarea:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
+.f textarea{resize:vertical;min-height:44px;line-height:1.4}
+.hint{font-size:12px;color:var(--mute);margin-top:4px;line-height:1.35}
+.row{display:flex;gap:10px}.row>*{flex:1}
+
+/* Layout picker */
+.layouts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.layouts button{display:flex;flex-direction:column;align-items:center;gap:6px;padding:10px 4px 8px;border:1px solid var(--line);border-radius:10px;background:var(--surface);cursor:pointer;font-size:12px;font-weight:700;color:var(--mute)}
+.layouts button svg{width:46px;height:32px;color:#9da0a6}
+.layouts button:hover{border-color:var(--line-strong)}
+.layouts button[aria-pressed=true]{border-color:var(--accent);background:var(--accent-soft);color:var(--accent)}
+.layouts button[aria-pressed=true] svg{color:var(--accent)}
+
+/* Segmented control */
+.seg{display:flex;background:#ecece8;border-radius:10px;padding:3px;gap:3px}
+.seg button{flex:1;min-height:34px;border:0;border-radius:8px;background:transparent;font-size:13px;font-weight:700;color:var(--mute);cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--surface);color:var(--ink);box-shadow:var(--sh-1)}
+
+/* Arrow picker */
 .dirs{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
-.dirs button{padding:6px;font-size:18px}
-.dirs button.on{background:#111;color:#fff}
-.ictools{display:flex;gap:6px;align-items:center;margin-bottom:8px}.ictools small{margin-left:auto;color:var(--mute);font-size:12px}
-.ictools button{min-height:32px;padding:4px 10px;font-size:13px}
-.icgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(44px,1fr));gap:5px;max-height:260px;overflow:auto;padding:2px}
-.icgrid button{aspect-ratio:1;min-height:44px;padding:0;display:grid;place-items:center;font-size:24px;border-color:#e0e0e0}
-.icgrid button[aria-pressed=true]{background:#111;color:#fff;border-color:#111}
+.dirs button{min-height:40px;border:1px solid var(--line);border-radius:var(--r-sm);background:var(--surface);font-size:19px;cursor:pointer}
+.dirs button:hover{border-color:var(--line-strong)}
+.dirs button.on{background:var(--accent);border-color:var(--accent);color:#fff}
+
+/* Switch */
+.switch{display:flex;align-items:center;gap:10px;cursor:pointer;font-size:14px;font-weight:700;margin:0 0 12px}
+.switch:last-child{margin-bottom:0}
+.switch input{position:absolute;opacity:0;width:1px;height:1px}
+.switch .track{width:38px;height:22px;border-radius:99px;background:#d3d4cf;position:relative;flex:none;transition:background .15s}
+.switch .track::after{content:'';position:absolute;top:3px;left:3px;width:16px;height:16px;border-radius:50%;background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.25);transition:transform .15s}
+.switch input:checked+.track{background:var(--accent)}
+.switch input:checked+.track::after{transform:translateX(16px)}
+.switch input:focus-visible+.track{outline:2px solid var(--accent);outline-offset:2px}
+.card-h .switch{margin:0;font-size:13px}
+
+/* Slider */
+.slider input{width:100%;margin:6px 0 2px;-webkit-appearance:none;appearance:none;height:6px;border-radius:99px;
+  background:linear-gradient(var(--accent),var(--accent)) 0/var(--pct,50%) 100% no-repeat,#deded9;cursor:pointer}
+.slider input::-webkit-slider-thumb{-webkit-appearance:none;width:20px;height:20px;border-radius:50%;background:#fff;border:2px solid var(--accent);box-shadow:var(--sh-1)}
+.slider input::-moz-range-thumb{width:16px;height:16px;border-radius:50%;background:#fff;border:2px solid var(--accent)}
+.slider .ticks{display:flex;justify-content:space-between;font-size:11px;color:var(--mute);font-weight:600}
+
+/* Icon picker */
+.ictools{display:flex;gap:6px;align-items:center;margin-bottom:8px}.ictools small{margin-left:auto;color:var(--mute);font-size:12px;font-weight:700}
+.icgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(42px,1fr));gap:5px;max-height:232px;overflow:auto;padding:3px;margin:-3px}
+.icgrid button{aspect-ratio:1;min-height:42px;padding:0;display:grid;place-items:center;font-size:22px;border:1px solid var(--line);border-radius:var(--r-sm);background:var(--surface);cursor:pointer;color:#45474c}
+.icgrid button:hover{border-color:var(--line-strong)}
+.icgrid button[aria-pressed=true]{background:var(--accent);color:#fff;border-color:var(--accent)}
 .icgrid button:empty::after{content:'';width:10px;height:10px;border-radius:50%;background:#eee}
-details.set{border-top:1px solid var(--line);margin-top:14px;padding-top:12px}
-details.set summary{cursor:pointer;font-weight:500;margin-bottom:10px}
-.chk{display:flex;gap:8px;align-items:center;margin:0 0 12px}
-.chk input{width:18px;height:18px}
-.stage{padding:20px;display:flex;flex-direction:column;gap:14px}
-.pv{position:relative;width:100%;aspect-ratio:297/210;background:#fff;overflow:hidden;box-shadow:0 1px 2px rgba(0,0,0,.08),0 8px 30px rgba(0,0,0,.08)}
+
+/* Stage */
+.stage{padding:22px;display:flex;flex-direction:column;gap:14px;align-items:stretch}
+.stage>*{max-width:1000px;width:100%}
+.pv{position:relative;width:100%;aspect-ratio:297/210;background:#fff;overflow:hidden;border-radius:4px;box-shadow:var(--sh-2)}
 .pv .sheet{position:absolute;left:0;top:0;transform-origin:0 0}
-#pvMain{max-width:1000px}
-.status{font-size:13px;color:var(--mute);min-height:20px}
-.savedhead{display:flex;align-items:center;gap:8px;margin-top:18px;max-width:1000px}
-.savedhead h2{margin:0 auto 0 0}
-.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:14px;max-width:1000px}
-.grid figure{margin:0;position:relative}
-.grid .pv{cursor:pointer}
-.grid figure.on .pv{outline:2px solid #111;outline-offset:3px}
-.grid figcaption{display:flex;align-items:center;gap:6px;margin-top:6px;font-size:13px}
-.grid figcaption span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.grid figcaption button{min-height:30px;padding:2px 9px;font-size:13px}
-.empty{color:var(--mute);font-size:14px;max-width:1000px}
-.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:#111;color:#fff;padding:10px 14px;border-radius:10px;display:none;gap:12px;align-items:center;z-index:9}
-.toast button{background:transparent;color:#fff;border-color:#666;min-height:30px;padding:4px 10px}
+.status{display:inline-flex;align-items:center;gap:7px;font-size:13px;font-weight:700;color:var(--mute);min-height:20px;margin:0}
+.status::before{content:'';width:8px;height:8px;border-radius:50%;background:var(--line-strong)}
+.status[data-s=saved]::before{background:var(--ok)}.status[data-s=dirty]::before{background:#e0a100}
+.savedhead{display:flex;align-items:center;gap:6px;margin-top:14px}
+.savedhead h2{margin:0 auto 0 0;font-size:16px;font-weight:800}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:14px}
+.grid figure{margin:0;background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:8px;box-shadow:var(--sh-1);transition:border-color .12s}
+.grid figure:hover{border-color:var(--line-strong)}
+.grid figure.on{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
+.grid .pv{cursor:pointer;box-shadow:none;border:1px solid var(--line)}
+.grid figcaption{display:flex;align-items:center;gap:4px;margin-top:8px;font-size:13px;font-weight:700}
+.grid figcaption span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding-left:2px}
+.empty{color:var(--mute);font-size:14px;border:1px dashed var(--line-strong);border-radius:var(--r);padding:18px;text-align:center;margin:0}
+
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:#1d1e21;color:#fff;padding:10px 12px 10px 16px;border-radius:var(--r);display:none;gap:12px;align-items:center;z-index:9;box-shadow:var(--sh-2);font-weight:600;font-size:14px}
+.toast .btn{background:transparent;color:#fff;border-color:#55575c;min-height:30px}
 #print{position:absolute;left:-100000px;top:0}
-@media(max-width:900px){.app{grid-template-columns:1fr}.col{position:static;max-height:none;border-right:0;border-bottom:1px solid var(--line)}.stage{padding:14px;order:-1}}
+@media(max-width:920px){
+  .app{grid-template-columns:1fr}
+  .side{position:static;max-height:none;border-right:0;order:2}
+  .stage{padding:14px;order:1}
+  .bar .sep{display:none}
+}
+@media(max-width:560px){.btn .lbl{display:none}header.bar .btn{padding:8px 9px}header.bar{gap:2px;padding:10px 12px}.brand{font-size:17px;gap:8px}.brand i{width:28px;height:28px}}
 
 /* ---------- The sign (real A4 landscape) ---------- */
 .sheet{width:297mm;height:210mm;background:#fff;color:#000;position:relative;overflow:hidden;
@@ -110,76 +190,71 @@ svg.hi{width:1em;height:1em;display:inline-block;flex:none;overflow:visible}
 </head>
 <body>
 <header class="bar">
-  <h1>Sign Maker</h1>
-  <button id="bNew">New sign</button>
-  <button id="bSave">Save sign</button>
-  <button id="bExport" title="Download this sign as a file">Export</button>
-  <button id="bImport" title="Load signs from an exported file">Import</button>
+  <div class="brand"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h12l4 4-4 4H4z"/><path d="M8 14v6"/></svg></i>Sign Maker</div>
+  <button class="btn quiet" id="bNew"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span class="lbl">New</span></button>
+  <button class="btn quiet" id="bImport" title="Load signs from an exported file"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V3M7 10l5 5 5-5"/><path d="M4 17v3h16v-3"/></svg><span class="lbl">Import</span></button>
+  <button class="btn quiet" id="bExport" title="Download this sign as a file"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12M7 8l5-5 5 5"/><path d="M4 17v3h16v-3"/></svg><span class="lbl">Export</span></button>
   <input type="file" id="fImport" accept=".json,application/json" multiple hidden>
-  <button id="bPrint" class="primary">Print / save PDF</button>
+  <span class="sep"></span>
+  <button class="btn" id="bSave"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 3h11l3 3v15H5z"/><path d="M8 3v6h8V3M8 21v-7h8v7"/></svg><span class="lbl" id="bSaveLbl">Save</span></button>
+  <button class="btn primary" id="bPrint"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9V3h12v6"/><rect x="3" y="9" width="18" height="8" rx="2"/><path d="M6 14h12v7H6z"/></svg><span class="lbl">Print / PDF</span></button>
 </header>
 
 <div class="app">
-  <section class="col" id="editor">
-    <label class="f"><span>Layout</span>
-      <select id="eType">
-        <option value="heading">Heading</option>
-        <option value="direction">Direction (arrow)</option>
-        <option value="number">Big number (e.g. 2 tokens)</option>
-        <option value="prices">Price list</option>
-        <option value="steps">Instructions</option>
-        <option value="notice">Notice</option>
-      </select></label>
-    <label class="f" data-for="number"><span>Big number</span><input id="eNumber"></label>
-    <label class="f"><span id="lTitle">Title</span><textarea id="eTitle" rows="2"></textarea><div class="hint">Press Enter to force a line break.</div></label>
-    <label class="f" data-for="heading direction number"><span>Subtitle</span><textarea id="eSub" rows="2"></textarea></label>
-    <div class="f" data-for="direction"><span>Arrow</span><div class="dirs" id="eDirs"></div></div>
-    <label class="f" data-for="prices"><span>Prices: one per line, item | price | description</span><textarea id="eRows" rows="6"></textarea><div class="hint">Description is optional and shows smaller under the item, e.g. Wine | £4.00 | White, red or prosecco</div></label>
-    <label class="f" data-for="steps"><span>Steps: one per line</span><textarea id="eSteps" rows="6"></textarea></label>
-    <label class="f" data-for="notice"><span>Body (blank line = new paragraph)</span><textarea id="eBody" rows="5"></textarea></label>
-    <label class="f" data-for="notice"><span>Boxed line</span><textarea id="eCallout" rows="2"></textarea></label>
-    <label class="f" data-for="prices steps"><span>Small note under list</span><textarea id="eNote" rows="2"></textarea></label>
-    <label class="chk" data-for="prices"><input type="checkbox" id="ePay"> Show accepted payments</label>
-    <label class="f" data-for="prices" data-paytext><span>Payments text</span><input id="ePayText"></label>
+  <aside class="side" id="editor">
+    <section class="card">
+      <h3 class="card-h">Layout</h3>
+      <div class="layouts" id="eLayouts" role="group" aria-label="Layout"></div>
+    </section>
 
-    <details class="set">
-      <summary>Footer</summary>
-      <label class="f"><span>Left</span><input id="eFootL"></label>
-      <label class="f"><span>Right</span><input id="eFootR"></label>
-    </details>
-    <details class="set" open>
-      <summary>Background icons</summary>
-      <label class="chk"><input type="checkbox" id="eBg"> Scatter muted icons</label>
+    <section class="card">
+      <h3 class="card-h">Content</h3>
+      <label class="f" data-for="number"><span>Big number</span><input id="eNumber"></label>
+      <label class="f"><span id="lTitle">Title</span><textarea id="eTitle" rows="2"></textarea><div class="hint">Press Enter to force a line break.</div></label>
+      <label class="f" data-for="heading direction number"><span>Subtitle</span><textarea id="eSub" rows="2"></textarea></label>
+      <div class="f" data-for="direction"><span>Arrow</span><div class="dirs" id="eDirs"></div></div>
+      <label class="f" data-for="prices"><span>Prices</span><textarea id="eRows" rows="6"></textarea><div class="hint">One per line: item | price | description (optional).<br>e.g. Wine | £4.00 | White, red or prosecco</div></label>
+      <label class="f" data-for="steps"><span>Steps</span><textarea id="eSteps" rows="6"></textarea><div class="hint">One step per line.</div></label>
+      <label class="f" data-for="notice"><span>Message</span><textarea id="eBody" rows="5"></textarea><div class="hint">Leave a blank line to start a new paragraph.</div></label>
+      <label class="f" data-for="notice"><span>Boxed line</span><textarea id="eCallout" rows="2"></textarea></label>
+      <label class="f" data-for="prices steps"><span>Small note at the bottom</span><textarea id="eNote" rows="2"></textarea></label>
+      <label class="switch" data-for="prices"><input type="checkbox" id="ePay"><span class="track"></span>Show accepted payments</label>
+      <label class="f" data-for="prices" data-paytext><span>Payments text</span><input id="ePayText"></label>
+    </section>
+
+    <section class="card">
+      <div class="card-h"><span class="grow">Background icons</span><label class="switch"><input type="checkbox" id="eBg" aria-label="Show background icons"><span class="track"></span></label></div>
       <div data-bg>
-        <div class="f"><span>Icons to scatter</span>
-          <div class="ictools"><button type="button" id="bXmas">Christmas set</button><button type="button" id="bClear">Clear</button><small id="icCount"></small></div>
-          <div class="icgrid" id="icGrid" role="group" aria-label="Background icons"></div>
+        <div class="f">
+          <div class="ictools"><button class="btn sm" type="button" id="bXmas">Christmas set</button><button class="btn sm quiet" type="button" id="bClear">Clear</button><small id="icCount"></small></div>
+          <div class="icgrid" id="icGrid" role="group" aria-label="Icons to scatter"></div>
         </div>
-        <div class="row">
-          <label class="f" style="flex:1"><span>Amount</span>
-            <select id="eDensity"><option value="few">Few</option><option value="some">Some</option><option value="lots">Lots</option></select></label>
-          <label class="f" style="flex:1"><span>Where</span>
-            <select id="ePlace"><option value="all">All over</option><option value="edges">Around the edges</option></select></label>
-        </div>
-        <div class="row">
-          <label class="f" style="flex:1"><span>Shade</span>
-            <select id="eShade"><option value="#f0f0f0">Very faint</option><option value="#e6e6e6">Faint</option><option value="#d6d6d6">Light</option></select></label>
-          <div class="f" style="flex:1"><span>&nbsp;</span><button id="bShuffle" type="button" style="width:100%">Shuffle</button></div>
-        </div>
+        <div class="f slider"><div class="lab"><label for="eDensity">Amount</label><output id="oDensity"></output></div>
+          <input type="range" id="eDensity" min="0" max="2" step="1"><div class="ticks"><span>Few</span><span>Some</span><span>Lots</span></div></div>
+        <div class="f slider"><div class="lab"><label for="eShade">Shade</label><output id="oShade"></output></div>
+          <input type="range" id="eShade" min="0" max="2" step="1"><div class="ticks"><span>Very faint</span><span>Faint</span><span>Light</span></div></div>
+        <div class="f"><span>Where</span><div class="seg" id="ePlace" role="group" aria-label="Where"><button type="button" data-v="all">All over</button><button type="button" data-v="edges">Around the edges</button></div></div>
+        <button class="btn" type="button" id="bShuffle" style="width:100%"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 3h5v5M4 20 21 3M21 16v5h-5M15 15l6 6M4 4l5 5"/></svg>Shuffle positions</button>
       </div>
+    </section>
+
+    <details class="card">
+      <summary class="card-h"><span class="grow">Footer</span></summary>
+      <label class="f"><span>Left</span><input id="eFootL" placeholder="e.g. event name"></label>
+      <label class="f"><span>Right</span><input id="eFootR" placeholder="e.g. website"></label>
     </details>
-  </section>
+  </aside>
 
   <main class="stage">
     <div class="pv" id="pvMain"></div>
     <p class="status" id="status"></p>
-    <div class="savedhead"><h2>Saved signs</h2><button id="bExportAll" hidden>Export all</button><button id="bPrintAll" hidden>Print all saved</button></div>
+    <div class="savedhead"><h2>Saved signs</h2><button class="btn sm quiet" id="bExportAll" hidden>Export all</button><button class="btn sm" id="bPrintAll" hidden>Print all</button></div>
     <div class="grid" id="saved"></div>
     <p class="empty" id="empty">Nothing saved yet. Signs you save are kept in this browser.</p>
   </main>
 </div>
 
-<div class="toast" id="toast"><span id="toastMsg"></span><button id="toastUndo">Undo</button></div>
+<div class="toast" id="toast"><span id="toastMsg"></span><button class="btn sm" id="toastUndo">Undo</button></div>
 <div id="print"></div>
 
 <script>
@@ -334,22 +409,42 @@ function scaleIn(pv){const sh=pv.querySelector('.sheet');if(sh)sh.style.transfor
 const isSaved=()=>cur.id&&saved.some(x=>x.id===cur.id);
 const dirty=()=>{if(!isSaved())return true;const a=saved.find(x=>x.id===cur.id);return JSON.stringify(a)!==JSON.stringify(cur)};
 function renderStatus(){
-  $('bSave').textContent=isSaved()?(dirty()?'Update saved sign':'Saved ✓'):'Save sign';
-  $('status').textContent=isSaved()?(dirty()?'Unsaved changes to this saved sign.':'This sign is saved in this browser.'):'Not saved yet.';
+  const st=isSaved()?(dirty()?'dirty':'saved'):'new';
+  $('bSaveLbl').textContent={new:'Save',dirty:'Update',saved:'Saved'}[st];
+  $('bSave').disabled=st==='saved';
+  $('status').dataset.s=st;
+  $('status').textContent={new:'Not saved yet',dirty:'Unsaved changes',saved:'Saved in this browser'}[st];
 }
 function renderPreview(){need([cur]);mount($('pvMain'),cur);renderStatus();store(KEY_DRAFT,cur)}
 function renderSaved(){
   need(saved);const g=$('saved');
   g.innerHTML=saved.map(s=>`<figure data-id="${esc(s.id)}" class="${s.id===cur.id?'on':''}"><div class="pv" title="Open this sign"></div>
-    <figcaption><span>${esc(label(s))}</span><button type="button" data-exp aria-label="Export ${esc(label(s))}">Export</button><button type="button" data-del aria-label="Delete ${esc(label(s))}">Delete</button></figcaption></figure>`).join('');
+    <figcaption><span>${esc(label(s))}</span><button class="btn sm quiet" type="button" data-exp aria-label="Export ${esc(label(s))}">Export</button><button class="btn sm quiet danger" type="button" data-del aria-label="Delete ${esc(label(s))}">Delete</button></figcaption></figure>`).join('');
   g.querySelectorAll('figure').forEach((f,i)=>mount(f.querySelector('.pv'),saved[i]));
   $('empty').hidden=saved.length>0;$('bExportAll').hidden=saved.length<2;$('bPrintAll').hidden=saved.length<2;
-  $('bPrintAll').textContent=`Print all saved (${saved.length})`;
+  $('bPrintAll').textContent=`Print all (${saved.length})`;
 }
 const SHOW={eNumber:'number',eTitle:'title',eSub:'sub',eRows:'rows',eSteps:'steps',eBody:'body',eCallout:'callout',eNote:'note',ePayText:'payText',
-  eFootL:'footL',eFootR:'footR',eDensity:'density',ePlace:'place',eShade:'shade'};
+  eFootL:'footL',eFootR:'footR'};
+const DENS_KEYS=['few','some','lots'],DENS_NAMES=['Few','Some','Lots'];
+const SHADES=['#f0f0f0','#e6e6e6','#d6d6d6'],SHADE_NAMES=['Very faint','Faint','Light'];
+// Small pictograms for the layout picker (46×32)
+const PICTO={
+  heading:'<rect x="6" y="11" width="34" height="7" rx="2" fill="currentColor"/><rect x="6" y="21" width="20" height="3" rx="1.5" fill="currentColor" opacity=".5"/>',
+  direction:'<rect x="4" y="12" width="18" height="7" rx="2" fill="currentColor"/><path d="M27 15.5h9M32 10.5l5.5 5-5.5 5" stroke="currentColor" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/>',
+  number:'<text x="12" y="25" font-size="22" font-weight="800" font-family="Nunito,sans-serif" fill="currentColor" text-anchor="middle">2</text><rect x="23" y="12" width="17" height="5" rx="2" fill="currentColor"/><rect x="23" y="20" width="11" height="3" rx="1.5" fill="currentColor" opacity=".5"/>',
+  prices:'<rect x="5" y="4" width="22" height="5" rx="2" fill="currentColor"/><g fill="currentColor" opacity=".55"><rect x="5" y="13" width="18" height="2.6" rx="1.3"/><rect x="5" y="19" width="14" height="2.6" rx="1.3"/><rect x="5" y="25" width="16" height="2.6" rx="1.3"/></g><g fill="currentColor"><rect x="33" y="13" width="8" height="2.6" rx="1.3"/><rect x="33" y="19" width="8" height="2.6" rx="1.3"/><rect x="33" y="25" width="8" height="2.6" rx="1.3"/></g>',
+  steps:'<rect x="5" y="4" width="22" height="5" rx="2" fill="currentColor"/><g fill="currentColor"><circle cx="7" cy="14.3" r="2"/><circle cx="7" cy="20.3" r="2"/><circle cx="7" cy="26.3" r="2"/></g><g fill="currentColor" opacity=".55"><rect x="12" y="13" width="26" height="2.6" rx="1.3"/><rect x="12" y="19" width="20" height="2.6" rx="1.3"/><rect x="12" y="25" width="23" height="2.6" rx="1.3"/></g>',
+  notice:'<rect x="5" y="4" width="22" height="5" rx="2" fill="currentColor"/><g fill="currentColor" opacity=".55"><rect x="5" y="12" width="36" height="2.6" rx="1.3"/><rect x="5" y="17" width="30" height="2.6" rx="1.3"/></g><rect x="5.75" y="22.75" width="24" height="6" rx="2" stroke="currentColor" stroke-width="1.5" fill="none"/>'
+};
+const LAYOUT_NAMES={heading:'Heading',direction:'Direction',number:'Number',prices:'Price list',steps:'Steps',notice:'Notice'};
+$('eLayouts').innerHTML=Object.keys(LAYOUT_NAMES).map(t=>`<button type="button" data-t="${t}" aria-pressed="false"><svg viewBox="0 0 46 32" aria-hidden="true">${PICTO[t]}</svg>${LAYOUT_NAMES[t]}</button>`).join('');
+function setSlider(id,i,names){const el=$(id);el.value=i;el.style.setProperty('--pct',(i/(+el.max)*100)+'%');$('o'+id.slice(1)).textContent=names[i]}
 function renderEditor(){
-  $('eType').value=cur.type;
+  $('eLayouts').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.t===cur.type));
+  setSlider('eDensity',Math.max(0,DENS_KEYS.indexOf(cur.density)),DENS_NAMES);
+  setSlider('eShade',Math.max(0,SHADES.indexOf(cur.shade)),SHADE_NAMES);
+  $('ePlace').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===cur.place));
   for(const id in SHOW)$(id).value=cur[SHOW[id]]??'';
   $('ePay').checked=!!cur.pay;
   $('eBg').checked=!!cur.bg;document.querySelector('[data-bg]').hidden=!cur.bg;renderGrid();
@@ -378,7 +473,10 @@ ensure(ALL).then(renderAll);
 let tmr;
 for(const id in SHOW)$(id).addEventListener('input',()=>{cur[SHOW[id]]=$(id).value;
   clearTimeout(tmr);tmr=setTimeout(renderPreview,120)});
-$('eType').addEventListener('change',()=>{cur.type=$('eType').value;
+$('eDensity').addEventListener('input',()=>{const i=+$('eDensity').value;cur.density=DENS_KEYS[i];setSlider('eDensity',i,DENS_NAMES);renderPreview()});
+$('eShade').addEventListener('input',()=>{const i=+$('eShade').value;cur.shade=SHADES[i];setSlider('eShade',i,SHADE_NAMES);renderPreview()});
+$('ePlace').addEventListener('click',e=>{const b=e.target.closest('button[data-v]');if(!b)return;cur.place=b.dataset.v;renderEditor();renderPreview()});
+$('eLayouts').addEventListener('click',e=>{const b=e.target.closest('button[data-t]');if(!b)return;cur.type=b.dataset.t;
   if(cur.type==='prices'&&!cur.rows)cur.rows='Item | £0.00';
   if(cur.type==='steps'&&!cur.steps)cur.steps='First step\nSecond step';
   if(cur.type==='number'&&!cur.number)cur.number='1';
