@@ -83,6 +83,8 @@ svg.hi{width:1em;height:1em;display:inline-block;flex:none;overflow:visible}
 .lbox{flex:1;min-height:0;overflow:hidden}
 .lin{width:100%;min-height:100%;display:flex;flex-direction:column}
 .rows .r{display:flex;justify-content:space-between;align-items:baseline;gap:1em;padding:.3em 0;border-bottom:.3mm solid #000;break-inside:avoid}
+.rows .r .it{display:flex;flex-direction:column}
+.rows .r small{font-size:.6em;line-height:1.25;margin-top:.1em}
 .rows .r b{font-weight:700;white-space:nowrap;font-variant-numeric:tabular-nums}
 .rows.two{columns:2;column-gap:16mm}
 .steps{list-style:none;margin:0;padding:0;counter-reset:s}
@@ -132,7 +134,7 @@ svg.hi{width:1em;height:1em;display:inline-block;flex:none;overflow:visible}
     <label class="f"><span id="lTitle">Title</span><textarea id="eTitle" rows="2"></textarea><div class="hint">Press Enter to force a line break.</div></label>
     <label class="f" data-for="heading direction number"><span>Subtitle</span><textarea id="eSub" rows="2"></textarea></label>
     <div class="f" data-for="direction"><span>Arrow</span><div class="dirs" id="eDirs"></div></div>
-    <label class="f" data-for="prices"><span>Prices: one per line, item | price</span><textarea id="eRows" rows="6"></textarea></label>
+    <label class="f" data-for="prices"><span>Prices: one per line, item | price | description</span><textarea id="eRows" rows="6"></textarea><div class="hint">Description is optional and shows smaller under the item, e.g. Wine | £4.00 | White, red or prosecco</div></label>
     <label class="f" data-for="steps"><span>Steps: one per line</span><textarea id="eSteps" rows="6"></textarea></label>
     <label class="f" data-for="notice"><span>Body (blank line = new paragraph)</span><textarea id="eBody" rows="5"></textarea></label>
     <label class="f" data-for="notice"><span>Boxed line</span><textarea id="eCallout" rows="2"></textarea></label>
@@ -294,7 +296,8 @@ function sheetHTML(s){
   }else if(s.type==='number'){
     m=`<div class="m num"><div class="nbox"><span class="n">${esc(s.number||'0')}</span></div><div class="tbox"><div class="tin"><h1 class="t">${br(s.title)}</h1>${sub}</div></div></div>`;
   }else if(s.type==='prices'){
-    const rs=lines(s.rows).map(l=>{const [a,...b]=l.split('|');return `<div class="r"><span>${esc(a.trim())}</span><b>${esc(b.join('|').trim())}</b></div>`});
+    const rs=lines(s.rows).map(l=>{const [a='',b='',...c]=l.split('|').map(x=>x.trim());const d=c.join(' | ');
+      return `<div class="r"><span class="it"><span>${esc(a)}</span>${d?`<small>${esc(d)}</small>`:''}</span><b>${esc(b)}</b></div>`});
     m=`<div class="m">${head}<div class="lbox"><div class="lin"><div class="rows ${rs.length>7?'two':''}">${rs.join('')}</div><div class="lfoot">${s.note?`<p class="note">${br(s.note)}</p>`:''}${payHTML(s)}</div></div></div></div>`;
   }else if(s.type==='steps'){
     m=`<div class="m">${head}<div class="lbox"><div class="lin"><ol class="steps">${lines(s.steps).map(l=>`<li>${esc(l)}</li>`).join('')}</ol>${s.note?`<p class="note">${br(s.note)}</p>`:''}</div></div></div>`;
